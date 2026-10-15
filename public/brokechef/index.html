@@ -1,0 +1,702 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>BrokeChef (Copy)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one phone-width app column, sticky header, fixed bottom tab bar, recipe detail opens as a full-screen sheet. */
+:root {
+  --bg: #F4F6F9;
+  --surface: #FFFFFF;
+  --ink: #002E5D;          /* BYU navy */
+  --muted: #546579;
+  --line: #D3DCE6;
+  --tag: #0062B8;          /* BYU royal */
+  --tag-ink: #FFFFFF;
+  --save: #1F7A4D;         /* savings green */
+  --save-bg: #E3F4EA;
+  --warn: #9A3412;
+  --chip: #E6EDF5;
+  --shadow: 0 1px 2px rgba(0,46,93,.06), 0 4px 14px rgba(0,46,93,.07);
+  --display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --body: "Figtree", "Segoe UI", system-ui, sans-serif;
+  --mono: "DM Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --tabbar: 64px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #001A36; --surface: #0A2B4F; --ink: #EEF3F9; --muted: #A9B9CC; --line: #1E4069;
+    --tag: #0062B8; --tag-ink: #FFFFFF; --save: #5FD08F; --save-bg: #133A2C; --warn: #FDBA74;
+    --chip: #12385F; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 14px rgba(0,0,0,.25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #001A36; --surface: #0A2B4F; --ink: #EEF3F9; --muted: #A9B9CC; --line: #1E4069;
+  --tag: #0062B8; --tag-ink: #FFFFFF; --save: #5FD08F; --save-bg: #133A2C; --warn: #FDBA74;
+  --chip: #12385F; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 14px rgba(0,0,0,.25);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--tag); outline-offset: 2px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :focus-visible { outline-color: #9CC4EC; } }
+:root[data-theme="dark"] :focus-visible { outline-color: #9CC4EC; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.15; margin: 0; text-wrap: balance; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+.app { max-width: 520px; margin: 0 auto; padding-inline: 16px; padding-block: 0 calc(var(--tabbar) + 28px + env(safe-area-inset-bottom, 0px)); }
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); padding-block: 14px 10px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.logo { font-family: var(--display); font-weight: 800; font-size: 26px; letter-spacing: -.02em; }
+.logo span { background: var(--tag); color: var(--tag-ink); padding: 0 6px; border-radius: 6px; margin-left: 2px; }
+.tagline { color: var(--muted); font-size: 13px; text-align: right; }
+
+section.view { display: grid; gap: 16px; padding-top: 4px; }
+.lead h1 { font-size: 28px; font-weight: 800; letter-spacing: -.01em; }
+.lead p { margin: 6px 0 0; color: var(--muted); }
+
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--chip); border-radius: 12px; padding: 4px; gap: 4px; }
+.seg button { border: 0; background: transparent; border-radius: 9px; padding: 9px 4px; font-weight: 600; font-size: 14px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 500; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.count { font-size: 13px; color: var(--muted); }
+
+.cards { display: grid; gap: 12px; }
+.card { text-align: left; width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 14px 16px; display: grid; gap: 6px; box-shadow: var(--shadow); }
+.card:hover { border-color: var(--muted); }
+.card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.time { font-size: 13px; font-weight: 600; color: var(--muted); }
+.price { background: var(--tag); color: var(--tag-ink); font-family: var(--mono); font-weight: 500; font-size: 13px; padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+.price small { font-size: 11px; opacity: .8; }
+.card h3 { font-size: 19px; font-weight: 600; }
+.meta { margin: 0; color: var(--muted); font-size: 14px; }
+.mini { display: flex; flex-wrap: wrap; gap: 6px; }
+.mini span { font-size: 12px; background: var(--chip); border-radius: 6px; padding: 2px 8px; color: var(--muted); }
+.mini span.ex { background: var(--save-bg); color: var(--save); font-weight: 600; }
+.empty { border: 1.5px dashed var(--line); border-radius: 16px; padding: 24px 16px; text-align: center; color: var(--muted); }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 12px; }
+label.lbl { font-weight: 600; font-size: 14px; display: block; margin-bottom: 6px; }
+.hint { font-size: 13px; color: var(--muted); margin: 0; }
+textarea, input[type="text"], input[type="url"], input[type="number"], select { width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+textarea { min-height: 96px; resize: vertical; }
+.btn { border: 0; border-radius: 12px; padding: 12px 16px; font-weight: 600; background: var(--ink); color: var(--bg); min-height: 46px; }
+.btn.alt { background: var(--chip); color: var(--ink); }
+.btn.yellow { background: var(--tag); color: var(--tag-ink); }
+.btn:disabled { opacity: .55; cursor: default; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+.row > * { flex: 1 1 140px; }
+.drop { border: 2px dashed var(--line); border-radius: 14px; padding: 18px; text-align: center; display: grid; gap: 8px; justify-items: center; cursor: pointer; background: var(--bg); }
+.drop:hover { border-color: var(--muted); }
+.drop svg { width: 34px; height: 34px; }
+.drop img { max-height: 200px; border-radius: 10px; object-fit: cover; }
+.status { font-size: 14px; color: var(--muted); }
+.status.err { color: var(--warn); }
+.seen { font-size: 14px; }
+.or { text-align: center; color: var(--muted); font-size: 13px; }
+
+/* Today */
+.meter { display: grid; gap: 6px; }
+.meter-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.meter-top b { font-family: var(--display); font-size: 17px; }
+.bar { height: 12px; background: var(--chip); border-radius: 99px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--save); border-radius: 99px; transition: width .4s ease; }
+.bar.cal i { background: var(--tag); }
+.macro-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.logitem { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.logitem:first-child { border-top: 0; }
+.x { border: 0; background: var(--chip); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+
+/* Detail sheet */
+.sheet { position: fixed; inset: 0; z-index: 50; background: var(--bg); overflow-y: auto; }
+.sheet-in { max-width: 520px; margin: 0 auto; padding-inline: 16px; padding-block: calc(12px + env(safe-area-inset-top, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 18px; }
+.sheet-bar { display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: var(--bg); padding-block: 8px; z-index: 2; }
+.d-title { font-size: 30px; font-weight: 800; letter-spacing: -.01em; }
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.fact { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 6px; text-align: center; }
+.fact b { display: block; font-family: var(--mono); font-size: 18px; font-weight: 500; }
+.fact small { color: var(--muted); font-size: 12px; }
+h2.sec { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+.ing { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.ing li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line); }
+.ing li:first-child { border-top: 0; }
+.ing .q { color: var(--muted); font-size: 14px; text-align: right; }
+.sp { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--save); margin-left: 6px; }
+ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; }
+ol.steps li::marker { font-family: var(--mono); color: var(--muted); }
+.where { background: var(--save-bg); color: var(--ink); border-radius: 14px; padding: 14px; }
+.where b { color: var(--save); }
+
+.receipt { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; font-family: var(--mono); font-size: 13px; }
+.receipt-scroll { overflow-x: auto; }
+.receipt table { width: 100%; border-collapse: collapse; min-width: 340px; font-variant-numeric: tabular-nums; }
+.receipt th { font-weight: 500; color: var(--muted); text-align: right; padding: 4px 0 8px 8px; font-size: 12px; }
+.receipt th:first-child, .receipt td:first-child { text-align: left; padding-left: 0; }
+.receipt td { text-align: right; padding: 4px 0 4px 8px; border-top: 1px dotted var(--line); }
+.receipt tr.total td { border-top: 1.5px solid var(--ink); font-weight: 500; padding-top: 8px; }
+.receipt .best { color: var(--save); font-weight: 500; }
+.verdict { margin-top: 10px; font-family: var(--body); font-size: 14px; background: var(--save-bg); color: var(--ink); padding: 10px 12px; border-radius: 10px; }
+.verdict b { color: var(--save); }
+.demo { font-family: var(--body); font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+.actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.toast { position: fixed; left: 50%; bottom: calc(var(--tabbar) + 18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 14px; z-index: 60; }
+
+/* Tab bar */
+nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
+nav.tabs .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); height: var(--tabbar); }
+nav.tabs button { border: 0; background: transparent; display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 11px; font-weight: 600; color: var(--muted); }
+nav.tabs button svg { width: 22px; height: 22px; }
+nav.tabs button[aria-current="page"] { color: var(--ink); }
+nav.tabs button[aria-current="page"] svg { stroke: var(--ink); }
+svg.i { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="logo">Broke<span>Chef</span></div>
+    <div class="tagline">Cheap, healthy food<br>on a student schedule</div>
+  </header>
+
+  <!-- COOK -->
+  <section class="view" id="view-cook" aria-label="Cook">
+    <div class="lead">
+      <h1>How much time do you have?</h1>
+      <p>Pick a time and get recipes that fit, with cost per serving and protein.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Time available" id="time-seg">
+      <button type="button" data-t="15" aria-pressed="false">15 min</button>
+      <button type="button" data-t="30" aria-pressed="false">30 min</button>
+      <button type="button" data-t="60" aria-pressed="false">1 hour</button>
+      <button type="button" data-t="0" aria-pressed="true">Any</button>
+    </div>
+    <div class="chips" id="filter-chips" role="group" aria-label="Filters">
+      <button type="button" class="chip" data-f="high-protein" aria-pressed="false">High protein</button>
+      <button type="button" class="chip" data-f="cheap" aria-pressed="false">Under $2 a serving</button>
+      <button type="button" class="chip" data-f="vegetarian" aria-pressed="false">Vegetarian</button>
+      <button type="button" class="chip" data-f="meal-prep" aria-pressed="false">Meal prep</button>
+      <button type="button" class="chip" data-f="exotic" aria-pressed="false">Exotic</button>
+    </div>
+    <div class="count" id="cook-count"></div>
+    <div class="cards" id="cook-list"></div>
+  </section>
+
+  <!-- SNAP -->
+  <section class="view" id="view-snap" aria-label="Snap" hidden>
+    <div class="lead">
+      <h1>What's in your fridge?</h1>
+      <p>Take a photo of your fridge or pantry and BrokeChef suggests what you can cook with it.</p>
+    </div>
+    <div class="panel">
+      <div id="photo-area">
+        <label class="drop" for="snap-photo" id="drop">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l1.5-3h5L16 7"/></svg>
+          <span id="drop-label"><b>Take or upload a photo</b><br><span class="hint">Fridge, pantry or ingredients on the counter</span></span>
+          <img id="snap-preview" alt="Your ingredient photo" hidden>
+        </label>
+        <input type="file" id="snap-photo" accept="image/*" capture="environment" hidden>
+      </div>
+      <p class="hint" id="photo-off" hidden>Photo scanning isn't available in this view, so type your ingredients below.</p>
+      <div class="or" id="or-line">or type what you have</div>
+      <div>
+        <label class="lbl" for="snap-text">Ingredients</label>
+        <textarea id="snap-text" placeholder="e.g. eggs, rice, frozen peas, soy sauce, half an onion"></textarea>
+      </div>
+      <div class="row">
+        <div>
+          <label class="lbl" for="snap-time">Time you have</label>
+          <select id="snap-time">
+            <option value="15">15 minutes</option>
+            <option value="20">20 minutes</option>
+            <option value="30" selected>30 minutes</option>
+            <option value="60">1 hour</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn yellow" id="snap-go">Find recipes</button>
+        <button type="button" class="btn alt" id="snap-stop" hidden>Stop</button>
+      </div>
+      <div class="status" id="snap-status" role="status"></div>
+    </div>
+    <div class="seen" id="snap-seen" hidden></div>
+    <div class="cards" id="snap-list"></div>
+  </section>
+
+  <!-- IMPORT -->
+  <section class="view" id="view-import" aria-label="Import" hidden>
+    <div class="lead">
+      <h1>Save a recipe from Instagram</h1>
+      <p>Paste the caption of a recipe reel and BrokeChef turns it into a full recipe, shopping list and macros.</p>
+    </div>
+    <div class="panel">
+      <div>
+        <label class="lbl" for="imp-link">Reel link (optional)</label>
+        <input type="url" id="imp-link" placeholder="https://www.instagram.com/reel/...">
+      </div>
+      <div>
+        <label class="lbl" for="imp-text">Caption or recipe notes</label>
+        <textarea id="imp-text" placeholder="Paste the caption here. Ingredient lists and steps work best.">Easy high-protein pasta! Cook 200g pasta. In a pan, fry 2 cloves garlic in olive oil, add 1 can chickpeas and a big handful of spinach. Stir in 250g cottage cheese blended with parmesan, pepper and lemon zest. Toss with the pasta and a splash of pasta water. Done in 20 mins!</textarea>
+        <p class="hint">BrokeChef can't open Instagram links, so the caption is what it reads. The example above is a sample caption.</p>
+      </div>
+      <div class="row">
+        <button type="button" class="btn yellow" id="imp-go">Make it a recipe</button>
+        <button type="button" class="btn alt" id="imp-stop" hidden>Stop</button>
+      </div>
+      <div class="status" id="imp-status" role="status"></div>
+    </div>
+    <div class="cards" id="imp-list"></div>
+  </section>
+
+  <!-- SAVED -->
+  <section class="view" id="view-saved" aria-label="Saved" hidden>
+    <div class="lead">
+      <h1>Saved recipes</h1>
+      <p>Recipes you save from any tab show up here.</p>
+    </div>
+    <div class="cards" id="saved-list"></div>
+  </section>
+
+  <!-- TODAY -->
+  <section class="view" id="view-today" aria-label="Today" hidden>
+    <div class="lead">
+      <h1>Today</h1>
+      <p id="today-date"></p>
+    </div>
+    <div class="panel">
+      <div class="meter">
+        <div class="meter-top"><b>Calories</b><span class="num" id="m-cal"></span></div>
+        <div class="bar cal"><i id="b-cal"></i></div>
+      </div>
+      <div class="meter">
+        <div class="meter-top"><b>Protein</b><span class="num" id="m-pro"></span></div>
+        <div class="bar"><i id="b-pro"></i></div>
+      </div>
+      <div class="macro-grid">
+        <div class="fact"><b id="m-carb">0</b><small>carbs (g)</small></div>
+        <div class="fact"><b id="m-fat">0</b><small>fat (g)</small></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2 class="sec">Meals logged</h2>
+      <div id="log-list"></div>
+    </div>
+    <div class="panel">
+      <h2 class="sec">Your goals</h2>
+      <div class="row">
+        <div><label class="lbl" for="g-cal">Daily calories</label><input type="number" id="g-cal" min="1000" max="5000" step="50"></div>
+        <div><label class="lbl" for="g-pro">Daily protein (g)</label><input type="number" id="g-pro" min="20" max="300" step="5"></div>
+      </div>
+      <div>
+        <label class="lbl" for="g-diet">Diet</label>
+        <select id="g-diet">
+          <option value="none">No restrictions</option>
+          <option value="vegetarian">Vegetarian</option>
+          <option value="vegan">Vegan</option>
+          <option value="dairy-free">Dairy-free</option>
+          <option value="gluten-free">Gluten-free</option>
+        </select>
+      </div>
+      <p class="hint">Snap and Import use your diet and protein goal when they suggest recipes. Everything here is saved on this device only.</p>
+    </div>
+  </section>
+</div>
+
+<!-- Recipe detail -->
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="d-title">
+  <div class="sheet-in" id="sheet-in"></div>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<nav class="tabs" aria-label="Sections">
+  <div class="in">
+    <button type="button" data-v="cook" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M2 11h20M9 7c0-1.2 1-1.8 1-3M14 7c0-1.2 1-1.8 1-3"/></svg>Cook</button>
+    <button type="button" data-v="snap"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l1.5-3h5L16 7"/></svg>Snap</button>
+    <button type="button" data-v="import"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>Import</button>
+    <button type="button" data-v="saved"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Saved</button>
+    <button type="button" data-v="today"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M11 20V5M17 20v-9M3 20h18"/></svg>Today</button>
+  </div>
+</nav>
+
+<script>
+(function () {
+  // ---------- Recipe library (prices = estimated cost of the amount used, USD) ----------
+  const R = (o) => o;
+  const LIB = [
+    R({ id: "overnight-oats", name: "Protein Overnight Oats", minutes: 5, servings: 1, calories: 410, protein: 28, carbs: 52, fat: 9,
+      tags: ["breakfast", "high-protein", "vegetarian", "meal-prep"],
+      ingredients: [["Rolled oats", "1/2 cup", 0.15], ["Plain Greek yogurt", "1/2 cup", 0.60], ["Milk", "1/2 cup", 0.15], ["Chia seeds", "1 tbsp", 0.15], ["Banana", "1/2", 0.10], ["Honey", "1 tsp", 0.05]],
+      steps: ["Stir oats, yogurt, milk, chia seeds and honey together in a jar.", "Top with sliced banana.", "Cover and refrigerate overnight (or at least 4 hours).", "Eat cold. Make 3 jars on Sunday for the week."] }),
+    R({ id: "egg-fried-rice", name: "Egg Fried Rice", minutes: 15, servings: 2, calories: 430, protein: 15, carbs: 60, fat: 13,
+      tags: ["vegetarian"],
+      ingredients: [["Cooked rice (day-old is best)", "2 cups", 0.40], ["Eggs", "3", 0.75], ["Frozen peas and carrots", "1 cup", 0.50], ["Green onions", "2", 0.20], ["Soy sauce", "2 tbsp", 0.10], ["Oil", "1 tbsp", 0]],
+      steps: ["Heat oil in a large pan over high heat.", "Scramble the eggs, then push them to one side.", "Add the frozen veg and cook 2 minutes.", "Add the rice and soy sauce and stir-fry until hot and slightly crispy.", "Top with sliced green onions."] }),
+    R({ id: "bean-quesadillas", name: "Black Bean Quesadillas", minutes: 15, servings: 2, calories: 520, protein: 24, carbs: 62, fat: 19,
+      tags: ["vegetarian"],
+      ingredients: [["Flour tortillas", "4", 0.80], ["Black beans", "1 can", 0.90], ["Shredded cheese", "1 cup", 1.20], ["Salsa", "1/4 cup", 0.40], ["Cumin", "1/2 tsp", 0]],
+      steps: ["Drain the beans and mash half of them with the cumin.", "Spread beans on two tortillas, add cheese, and top with the other tortillas.", "Cook in a dry pan over medium heat, 2 to 3 minutes per side, until golden.", "Cut into wedges and serve with salsa."] }),
+    R({ id: "peanut-noodles", name: "Spicy Peanut Noodles", minutes: 15, servings: 2, calories: 540, protein: 18, carbs: 72, fat: 20,
+      tags: ["vegetarian"],
+      ingredients: [["Spaghetti or ramen noodles", "6 oz", 0.45], ["Peanut butter", "3 tbsp", 0.30], ["Soy sauce", "2 tbsp", 0.10], ["Sriracha", "1 tbsp", 0.10], ["Frozen broccoli", "2 cups", 0.90], ["Lime", "1", 0.30]],
+      steps: ["Boil the noodles, adding the broccoli for the last 3 minutes.", "Whisk peanut butter, soy sauce, sriracha, lime juice and 3 tbsp hot pasta water.", "Drain the noodles and broccoli and toss with the sauce."] }),
+    R({ id: "tuna-pasta", name: "Lemon Tuna Pasta", minutes: 20, servings: 2, calories: 560, protein: 36, carbs: 66, fat: 15,
+      tags: ["high-protein"],
+      ingredients: [["Pasta", "6 oz", 0.45], ["Canned tuna", "2 cans", 2.00], ["Frozen spinach", "1 cup", 0.50], ["Lemon", "1", 0.50], ["Garlic", "2 cloves", 0.15], ["Parmesan", "1/4 cup", 0.60], ["Olive oil", "1 tbsp", 0]],
+      steps: ["Cook the pasta and save a cup of the water.", "Fry the garlic in olive oil for 1 minute, then add the spinach.", "Add the drained tuna, lemon juice and zest.", "Toss with pasta, parmesan and a splash of pasta water."] }),
+    R({ id: "pad-kra-pao", name: "Thai Basil Chicken (Pad Kra Pao)", minutes: 20, servings: 2, calories: 610, protein: 45, carbs: 58, fat: 20,
+      tags: ["exotic", "high-protein"],
+      where: "Thai basil, fish sauce, oyster sauce and Thai chilies are sold at Asian grocery stores, and many large supermarkets carry them in the international aisle. Regular basil works in a pinch.",
+      ingredients: [["Ground chicken", "1 lb", 4.50], ["Thai basil", "1 bunch", 1.50, true], ["Fish sauce", "1 tbsp", 0.15, true], ["Oyster sauce", "1 tbsp", 0.15, true], ["Thai chilies", "2", 0.30, true], ["Garlic", "4 cloves", 0.25], ["Jasmine rice", "1 cup dry", 0.30], ["Eggs", "2", 0.50]],
+      steps: ["Start the rice.", "Pound or finely chop the garlic and chilies.", "Stir-fry them in hot oil for 30 seconds, then add the chicken and break it up.", "Add fish sauce, oyster sauce and a pinch of sugar; cook until the chicken is done.", "Stir in the basil until wilted. Serve over rice with a fried egg."] }),
+    R({ id: "shakshuka", name: "Shakshuka", minutes: 25, servings: 2, calories: 390, protein: 20, carbs: 34, fat: 18,
+      tags: ["vegetarian"],
+      ingredients: [["Eggs", "4", 1.00], ["Crushed tomatoes", "1 can", 1.10], ["Onion", "1", 0.50], ["Bell pepper", "1", 0.90], ["Garlic", "2 cloves", 0.15], ["Cumin and paprika", "1 tsp each", 0.20], ["Bread for dipping", "2 slices", 0.30]],
+      steps: ["Soften the sliced onion and pepper in oil, about 6 minutes.", "Add garlic and spices, then the tomatoes. Simmer 8 minutes.", "Make 4 wells and crack in the eggs.", "Cover and cook 5 to 7 minutes until the whites set. Serve with bread."] }),
+    R({ id: "mapo-tofu", name: "Mapo Tofu", minutes: 25, servings: 2, calories: 560, protein: 32, carbs: 50, fat: 24,
+      tags: ["exotic"],
+      where: "Doubanjiang (spicy bean paste) and Sichuan peppercorns are sold at Asian grocery stores and online. A spoon of chili garlic sauce can stand in for doubanjiang.",
+      ingredients: [["Firm tofu", "1 block", 2.00], ["Ground pork", "1/2 lb", 2.25], ["Doubanjiang (spicy bean paste)", "2 tbsp", 0.60, true], ["Sichuan peppercorns", "1 tsp", 0.30, true], ["Garlic and ginger", "1 tbsp each", 0.40], ["Green onion", "2", 0.20], ["Rice", "1 cup dry", 0.30]],
+      steps: ["Start the rice and cut the tofu into cubes.", "Brown the pork, then add garlic, ginger and doubanjiang.", "Add 1 cup water and the tofu; simmer 5 minutes.", "Thicken with 1 tsp cornstarch mixed in water.", "Top with ground Sichuan pepper and green onion."] }),
+    R({ id: "chickpea-curry", name: "Chickpea Coconut Curry", minutes: 30, servings: 4, calories: 480, protein: 14, carbs: 64, fat: 18,
+      tags: ["vegetarian", "meal-prep"],
+      ingredients: [["Chickpeas", "2 cans", 1.80], ["Coconut milk", "1 can", 1.90], ["Crushed tomatoes", "1 can", 1.10], ["Onion", "1", 0.50], ["Curry powder", "2 tbsp", 0.40], ["Frozen spinach", "1 cup", 0.50], ["Rice", "1 1/2 cups dry", 0.45]],
+      steps: ["Start the rice.", "Cook the chopped onion in oil until soft, then add curry powder for 1 minute.", "Add tomatoes, coconut milk and drained chickpeas. Simmer 15 minutes.", "Stir in spinach. Split into 4 containers with rice."] }),
+    R({ id: "gochujang-bowls", name: "Gochujang Chicken Rice Bowls", minutes: 30, servings: 3, calories: 590, protein: 40, carbs: 62, fat: 18,
+      tags: ["exotic", "high-protein", "meal-prep"],
+      where: "Gochujang (Korean chili paste) and kimchi are sold at Asian and Korean grocery stores, and many big supermarkets now stock both.",
+      ingredients: [["Chicken thighs", "1 1/2 lb", 4.50], ["Gochujang", "3 tbsp", 0.75, true], ["Soy sauce", "1 tbsp", 0.10], ["Honey", "1 tbsp", 0.20], ["Rice", "1 1/2 cups dry", 0.45], ["Cucumber", "1", 0.80], ["Kimchi", "1/2 cup", 1.25, true]],
+      steps: ["Start the rice.", "Mix gochujang, soy sauce and honey, and coat the chicken.", "Pan-fry or bake the chicken at 425°F for 20 minutes, then slice.", "Build bowls with rice, chicken, sliced cucumber and kimchi."] }),
+    R({ id: "sheet-pan-chicken", name: "Sheet-Pan Chicken and Veggies", minutes: 45, servings: 4, calories: 420, protein: 45, carbs: 32, fat: 11,
+      tags: ["high-protein", "meal-prep"],
+      ingredients: [["Chicken breast", "2 lb", 6.00], ["Sweet potatoes", "2", 1.60], ["Broccoli", "1 head", 1.50], ["Red onion", "1", 0.50], ["Olive oil and seasoning", "2 tbsp", 0.40]],
+      steps: ["Heat the oven to 425°F.", "Cube the sweet potatoes and roast them for 10 minutes.", "Add the cubed chicken, broccoli and onion, tossed in oil and seasoning.", "Roast 20 to 25 minutes more. Split into 4 containers."] }),
+    R({ id: "lentil-bolognese", name: "Lentil Bolognese", minutes: 45, servings: 4, calories: 520, protein: 24, carbs: 92, fat: 5,
+      tags: ["vegetarian", "meal-prep"],
+      ingredients: [["Dry lentils", "1 cup", 0.80], ["Pasta", "1 lb", 1.20], ["Crushed tomatoes", "1 can", 1.10], ["Carrots", "2", 0.40], ["Onion", "1", 0.50], ["Garlic", "2 cloves", 0.15], ["Italian seasoning", "1 tbsp", 0.20]],
+      steps: ["Soften the diced onion and carrot in oil.", "Add garlic, seasoning, lentils, tomatoes and 2 cups water.", "Simmer 30 minutes until the lentils are soft.", "Serve over pasta. Freezes well."] }),
+    R({ id: "turkey-chili", name: "Big-Batch Turkey Chili", minutes: 60, servings: 6, calories: 380, protein: 30, carbs: 40, fat: 10,
+      tags: ["high-protein", "meal-prep"],
+      ingredients: [["Ground turkey", "1 lb", 4.00], ["Kidney beans", "2 cans", 1.80], ["Crushed tomatoes", "2 cans", 2.20], ["Onion", "1", 0.50], ["Bell pepper", "1", 0.90], ["Corn", "1 can", 0.90], ["Chili powder and cumin", "2 tbsp", 0.40]],
+      steps: ["Brown the turkey with the diced onion and pepper.", "Add spices, beans, tomatoes and corn.", "Simmer 40 minutes, stirring now and then.", "Portion into 6 containers. Keeps 4 days in the fridge."] }),
+  ].map(fromLib);
+
+  function fromLib(r) {
+    return Object.assign({}, r, {
+      ingredients: r.ingredients.map(([item, qty, price, special]) => ({ item, qty, price, special: !!special })),
+      source: "library",
+    });
+  }
+
+  // ---------- Helpers ----------
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const money = (n) => "$" + (Math.round(n * 100) / 100).toFixed(2);
+  const total = (r) => r.ingredients.reduce((s, i) => s + (Number(i.price) || 0), 0);
+  const perServing = (r) => total(r) / Math.max(1, r.servings || 1);
+  function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  const todayKey = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+  let toastT;
+  function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 2200); }
+
+  // ---------- State ----------
+  const pool = new Map(LIB.map((r) => [r.id, r]));
+  let saved = load("bc_saved", []);            // array of recipe objects
+  saved.forEach((r) => pool.set(r.id, r));
+  let logs = load("bc_log", {});
+  let goals = Object.assign({ cal: 2200, protein: 120, diet: "none" }, load("bc_goals", {}));
+  const filters = { t: 0, f: new Set() };
+  const isSaved = (id) => saved.some((r) => r.id === id);
+
+  // ---------- Demo price matching (fictional stores) ----------
+  const STORES = ["ValuMart", "FreshCo", "Corner Grocer"];
+  function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function storePrice(item, price, si) { if (!price) return 0; const m = 0.86 + (hash(item.toLowerCase() + "|" + si) % 29) / 100; return Math.round(price * m * 100) / 100; }
+
+  // ---------- Cards ----------
+  const TAGNAME = { "high-protein": "High protein", vegetarian: "Vegetarian", "meal-prep": "Meal prep", exotic: "Exotic", breakfast: "Breakfast", vegan: "Vegan" };
+  function card(r) {
+    const tags = (r.tags || []).filter((t) => TAGNAME[t]).map((t) => `<span class="${t === "exotic" ? "ex" : ""}">${TAGNAME[t]}</span>`).join("");
+    const src = r.source === "ai" ? '<span>From your photo</span>' : r.source === "import" ? '<span>Imported</span>' : "";
+    return `<button type="button" class="card" data-id="${esc(r.id)}">
+      <div class="card-top"><span class="time">${esc(r.minutes)} min · serves ${esc(r.servings)}</span><span class="price">${money(perServing(r))}<small>/serving</small></span></div>
+      <h3>${esc(r.name)}</h3>
+      <p class="meta"><span class="num">${esc(r.calories)}</span> cal · <span class="num">${esc(r.protein)}</span> g protein</p>
+      <div class="mini">${tags}${src}</div>
+    </button>`;
+  }
+  function bindCards(el) { el.querySelectorAll(".card").forEach((b) => b.addEventListener("click", () => openDetail(b.dataset.id))); }
+
+  // ---------- Cook ----------
+  function renderCook() {
+    const list = LIB.filter((r) => {
+      if (filters.t && r.minutes > filters.t) return false;
+      for (const f of filters.f) {
+        if (f === "cheap") { if (perServing(r) >= 2) return false; }
+        else if (!(r.tags || []).includes(f)) return false;
+      }
+      if (goals.diet === "vegetarian" || goals.diet === "vegan") { /* still show all; flagged by chip */ }
+      return true;
+    }).sort((a, b) => a.minutes - b.minutes);
+    $("#cook-count").textContent = list.length ? `${list.length} recipe${list.length > 1 ? "s" : ""}${filters.t ? ` ready in ${filters.t === 60 ? "1 hour" : filters.t + " minutes"} or less` : ""}` : "";
+    $("#cook-list").innerHTML = list.length ? list.map(card).join("") : `<div class="empty">No recipes match those filters. Try more time or fewer filters.</div>`;
+    bindCards($("#cook-list"));
+  }
+  $("#time-seg").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    filters.t = Number(b.dataset.t);
+    $("#time-seg").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    renderCook();
+  });
+  $("#filter-chips").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const on = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", String(on));
+    on ? filters.f.add(b.dataset.f) : filters.f.delete(b.dataset.f);
+    renderCook();
+  });
+
+  // ---------- Detail sheet ----------
+  let lastFocus = null;
+  function openDetail(id) {
+    const r = pool.get(id); if (!r) return;
+    lastFocus = document.activeElement;
+    const special = r.ingredients.filter((i) => i.special);
+    const paid = r.ingredients.filter((i) => Number(i.price) > 0);
+    const totals = STORES.map((_, si) => paid.reduce((s, i) => s + storePrice(i.item, i.price, si), 0));
+    const best = totals.indexOf(Math.min(...totals));
+    const worst = totals.indexOf(Math.max(...totals));
+    const rows = paid.map((i) => {
+      const ps = STORES.map((_, si) => storePrice(i.item, i.price, si));
+      const lo = Math.min(...ps);
+      return `<tr><td>${esc(i.item)}</td>${ps.map((p) => `<td class="${p === lo ? "best" : ""}">${money(p)}</td>`).join("")}</tr>`;
+    }).join("");
+    const pantry = r.ingredients.filter((i) => !(Number(i.price) > 0)).map((i) => i.item);
+    $("#sheet-in").innerHTML = `
+      <div class="sheet-bar">
+        <button type="button" class="btn alt" id="d-close">Back</button>
+        <span class="price">${money(perServing(r))}<small>/serving</small></span>
+      </div>
+      <div>
+        <h1 class="d-title" id="d-title">${esc(r.name)}</h1>
+        <p class="meta">${esc(r.minutes)} minutes · serves ${esc(r.servings)} · ${money(total(r))} for the whole recipe</p>
+      </div>
+      <div class="facts" aria-label="Nutrition per serving (estimate)">
+        <div class="fact"><b>${esc(r.calories)}</b><small>calories</small></div>
+        <div class="fact"><b>${esc(r.protein)}g</b><small>protein</small></div>
+        <div class="fact"><b>${esc(r.carbs)}g</b><small>carbs</small></div>
+        <div class="fact"><b>${esc(r.fat)}g</b><small>fat</small></div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" id="d-log">Log a serving</button>
+        <button type="button" class="btn alt" id="d-save">${isSaved(r.id) ? "Saved ✓" : "Save recipe"}</button>
+      </div>
+      <div>
+        <h2 class="sec">Ingredients</h2>
+        <ul class="ing">${r.ingredients.map((i) => `<li><span>${esc(i.item)}${i.special ? '<span class="sp">Special</span>' : ""}</span><span class="q">${esc(i.qty)}</span></li>`).join("")}</ul>
+      </div>
+      ${special.length && r.where ? `<div class="where"><b>Where to find the special ingredients</b><br>${esc(r.where)}</div>` : ""}
+      <div>
+        <h2 class="sec">Steps</h2>
+        <ol class="steps">${r.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
+      </div>
+      ${paid.length ? `<div>
+        <h2 class="sec">Cheapest place to shop</h2>
+        <div class="receipt">
+          <div class="receipt-scroll"><table>
+            <thead><tr><th>Item</th>${STORES.map((s) => `<th>${s}</th>`).join("")}</tr></thead>
+            <tbody>${rows}
+              <tr class="total"><td>Total</td>${totals.map((t, i) => `<td class="${i === best ? "best" : ""}">${money(t)}</td>`).join("")}</tr>
+            </tbody>
+          </table></div>
+          <div class="verdict">Shop at <b>${STORES[best]}</b> for ${money(totals[best])}. That saves ${money(totals[worst] - totals[best])} compared with ${STORES[worst]}.</div>
+          ${pantry.length ? `<p class="demo">Not priced (pantry staples): ${esc(pantry.join(", "))}.</p>` : ""}
+          <p class="demo">Demo prices for this prototype. Real prices from stores near you come in a later version.</p>
+        </div>
+      </div>` : ""}
+      <p class="hint">Nutrition and costs are estimates.</p>`;
+    $("#sheet").hidden = false;
+    document.body.style.overflow = "hidden";
+    $("#sheet").scrollTop = 0;
+    $("#d-close").addEventListener("click", closeDetail);
+    $("#d-close").focus();
+    $("#d-log").addEventListener("click", () => { logServing(r); toast("Logged to Today"); });
+    $("#d-save").addEventListener("click", (e) => { toggleSave(r); e.target.textContent = isSaved(r.id) ? "Saved ✓" : "Save recipe"; toast(isSaved(r.id) ? "Saved" : "Removed from Saved"); });
+  }
+  function closeDetail() { $("#sheet").hidden = true; document.body.style.overflow = ""; if (lastFocus) lastFocus.focus(); }
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#sheet").hidden) closeDetail(); });
+
+  // ---------- Saved ----------
+  function toggleSave(r) {
+    if (isSaved(r.id)) saved = saved.filter((x) => x.id !== r.id); else saved.unshift(r);
+    store("bc_saved", saved); renderSaved();
+  }
+  function renderSaved() {
+    $("#saved-list").innerHTML = saved.length ? saved.map(card).join("") : `<div class="empty">Nothing saved yet. Open any recipe and tap <b>Save recipe</b>.</div>`;
+    bindCards($("#saved-list"));
+  }
+
+  // ---------- Today ----------
+  function logServing(r) {
+    const k = todayKey(); logs[k] = logs[k] || [];
+    logs[k].push({ n: r.name, c: +r.calories || 0, p: +r.protein || 0, cb: +r.carbs || 0, f: +r.fat || 0 });
+    store("bc_log", logs); renderToday();
+  }
+  function renderToday() {
+    const d = new Date();
+    $("#today-date").textContent = d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+    const items = logs[todayKey()] || [];
+    const sum = items.reduce((s, i) => ({ c: s.c + i.c, p: s.p + i.p, cb: s.cb + i.cb, f: s.f + i.f }), { c: 0, p: 0, cb: 0, f: 0 });
+    $("#m-cal").textContent = `${sum.c.toLocaleString()} / ${Number(goals.cal).toLocaleString()}`;
+    $("#m-pro").textContent = `${sum.p} / ${goals.protein} g`;
+    $("#b-cal").style.width = Math.min(100, (sum.c / goals.cal) * 100) + "%";
+    $("#b-pro").style.width = Math.min(100, (sum.p / goals.protein) * 100) + "%";
+    $("#m-carb").textContent = sum.cb; $("#m-fat").textContent = sum.f;
+    $("#log-list").innerHTML = items.length ? items.map((i, idx) => `<div class="logitem"><div><b>${esc(i.n)}</b><div class="hint"><span class="num">${i.c}</span> cal · <span class="num">${i.p}</span> g protein</div></div><button type="button" class="x" data-i="${idx}" aria-label="Remove ${esc(i.n)}">Remove</button></div>`).join("")
+      : `<p class="hint">No meals logged today. Open a recipe and tap <b>Log a serving</b>.</p>`;
+    $("#log-list").querySelectorAll(".x").forEach((b) => b.addEventListener("click", () => { logs[todayKey()].splice(+b.dataset.i, 1); store("bc_log", logs); renderToday(); }));
+  }
+  $("#g-cal").value = goals.cal; $("#g-pro").value = goals.protein; $("#g-diet").value = goals.diet;
+  ["g-cal", "g-pro", "g-diet"].forEach((id) => $("#" + id).addEventListener("change", () => {
+    goals = { cal: Math.max(1000, +$("#g-cal").value || 2200), protein: Math.max(20, +$("#g-pro").value || 120), diet: $("#g-diet").value };
+    store("bc_goals", goals); renderToday();
+  }));
+
+  // ---------- Tabs ----------
+  function show(v) {
+    document.querySelectorAll("section.view").forEach((s) => (s.hidden = s.id !== "view-" + v));
+    document.querySelectorAll("nav.tabs button").forEach((b) => { if (b.dataset.v === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => show(b.dataset.v)));
+  const startHash = (location.hash || "").slice(1);
+  if (["cook", "snap", "import", "saved", "today"].includes(startHash)) show(startHash);
+
+  // ---------- AI (Claude) ----------
+  const SCHEMA = `{"name": string, "minutes": number, "servings": number, "calories": number, "protein": number, "carbs": number, "fat": number, "ingredients": [{"item": string, "qty": string, "price": number, "special": boolean}], "steps": [string], "tags": [string], "where": string}
+Rules: calories/protein/carbs/fat are per serving (grams for macros). "price" is the estimated US grocery cost in dollars of the amount used (0 for pantry staples like salt, pepper, oil). "special" is true only for ingredients a regular supermarket often doesn't carry. "tags" uses only these values: "high-protein", "vegetarian", "meal-prep", "exotic", "breakfast". "where" tells a student where to buy any special ingredients (for example an Asian grocery store or the international aisle), or "" if none. Steps are short and beginner friendly.`;
+  function dietLine() {
+    const d = goals.diet !== "none" ? `The student eats ${goals.diet}. ` : "";
+    return d + `Their protein goal is ${goals.protein} g a day, so favor protein where it fits.`;
+  }
+  function normalize(x, source) {
+    const num = (v, d) => (isFinite(+v) && +v >= 0 ? Math.round(+v) : d);
+    const ing = Array.isArray(x.ingredients) ? x.ingredients : [];
+    return {
+      id: source + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: String(x.name || "Untitled recipe").slice(0, 80),
+      minutes: num(x.minutes, 30), servings: Math.max(1, num(x.servings, 2)),
+      calories: num(x.calories, 0), protein: num(x.protein, 0), carbs: num(x.carbs, 0), fat: num(x.fat, 0),
+      ingredients: ing.slice(0, 30).map((i) => ({ item: String(i.item || i.name || "").slice(0, 60), qty: String(i.qty || i.amount || "").slice(0, 30), price: Math.max(0, Math.min(50, +i.price || 0)), special: !!i.special })).filter((i) => i.item),
+      steps: (Array.isArray(x.steps) ? x.steps : []).slice(0, 15).map((s) => String(s).slice(0, 300)),
+      tags: (Array.isArray(x.tags) ? x.tags : []).map(String).filter((t) => TAGNAME[t]),
+      where: String(x.where || "").slice(0, 400),
+      source,
+    };
+  }
+  const ERR = {
+    not_granted: "BrokeChef needs your OK to use Claude for this. Reload the page to be asked again.",
+    sampling_disabled: "AI features aren't available for this account.",
+    rate_limited: "Too many requests right now. Wait a minute and try again.",
+    session_expired: "Sign in to Claude again, then try once more.",
+    image_rejected: "That photo couldn't be read. Try a different, clearer photo.",
+    invalid_json: "The answer came back in the wrong shape. Tap the button to try again.",
+    refused: "Claude couldn't help with that input. Try different ingredients or text.",
+    empty_completion: "No answer came back. Try again with a bit more detail.",
+    prompt_too_large: "That's too much text. Paste a shorter caption.",
+  };
+  const errText = (e) => ERR[e && e.code] || "Something went wrong. Check your connection and try again.";
+
+  let sample = null, canImages = false, photoFile = null;
+  (async () => {
+    try { sample = window.claude ? await window.claude.use("sample") : null; } catch (e) { sample = null; }
+    if (!sample) {
+      ["#snap-go", "#imp-go"].forEach((s) => ($(s).disabled = true));
+      $("#snap-status").textContent = "AI features work when BrokeChef is opened in the Claude app or claude.ai.";
+      $("#imp-status").textContent = "AI features work when BrokeChef is opened in the Claude app or claude.ai.";
+      return;
+    }
+    try { const lim = await sample.limits(); canImages = !!(lim && lim.images); if (canImages) $("#snap-photo").accept = lim.images.mediaTypes.join(","); } catch (e) { canImages = false; }
+    if (!canImages) { $("#photo-area").hidden = true; $("#or-line").hidden = true; $("#photo-off").hidden = false; }
+  })();
+
+  $("#snap-photo").addEventListener("change", (e) => {
+    photoFile = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+    const img = $("#snap-preview");
+    if (photoFile) { img.src = URL.createObjectURL(photoFile); img.hidden = false; $("#drop-label").innerHTML = "<b>Photo ready</b> <span class='hint'>Tap to change it</span>"; }
+  });
+
+  function runner(goBtn, stopBtn, statusEl) {
+    let ctl = null;
+    stopBtn.addEventListener("click", () => ctl && ctl.abort());
+    return async (prompt, opts, onDone) => {
+      ctl = new AbortController();
+      goBtn.disabled = true; stopBtn.hidden = false;
+      statusEl.className = "status"; statusEl.textContent = "Thinking… this can take up to a minute.";
+      try {
+        const data = await sample.json(prompt, Object.assign({ signal: ctl.signal }, opts));
+        statusEl.textContent = "";
+        onDone(data);
+      } catch (e) {
+        if (e && e.code === "cancelled") statusEl.textContent = "Stopped.";
+        else { statusEl.className = "status err"; statusEl.textContent = errText(e); }
+      } finally { goBtn.disabled = false; stopBtn.hidden = true; }
+    };
+  }
+
+  const runSnap = runner($("#snap-go"), $("#snap-stop"), $("#snap-status"));
+  $("#snap-go").addEventListener("click", () => {
+    if (!sample) return;
+    const typed = $("#snap-text").value.trim();
+    const usePhoto = canImages && photoFile;
+    if (!usePhoto && !typed) { $("#snap-status").className = "status err"; $("#snap-status").textContent = canImages ? "Add a photo or type a few ingredients first." : "Type a few ingredients first."; return; }
+    const mins = $("#snap-time").value;
+    const prompt = `You help a busy, budget-conscious college student cook healthy food.
+${usePhoto ? "The attached photo shows food the student has (a fridge, pantry or counter). Identify the ingredients you can clearly see." : ""}
+${typed ? "The student says they have: " + typed.slice(0, 1500) : ""}
+Suggest 3 different recipes they can make in ${mins} minutes or less, using mainly these ingredients plus basic pantry staples (salt, pepper, oil, butter, common dried spices, soy sauce). ${dietLine()}
+Reply with only JSON in this shape: {"seen": [string], "recipes": [RECIPE, RECIPE, RECIPE]} where "seen" lists the ingredients you identified and each RECIPE is:
+${SCHEMA}`;
+    $("#snap-list").innerHTML = ""; $("#snap-seen").hidden = true;
+    runSnap(prompt, usePhoto ? { images: [photoFile] } : {}, (data) => {
+      const recs = (data && Array.isArray(data.recipes) ? data.recipes : []).map((x) => normalize(x, "ai"));
+      if (!recs.length) { $("#snap-status").className = "status err"; $("#snap-status").textContent = "No recipes came back. Try a clearer photo or list a few ingredients."; return; }
+      recs.forEach((r) => pool.set(r.id, r));
+      const seen = Array.isArray(data.seen) ? data.seen.map(String).slice(0, 25) : [];
+      if (seen.length) { $("#snap-seen").innerHTML = `<b>Ingredients found:</b> ${esc(seen.join(", "))}`; $("#snap-seen").hidden = false; }
+      $("#snap-list").innerHTML = recs.map(card).join(""); bindCards($("#snap-list"));
+    });
+  });
+
+  const runImp = runner($("#imp-go"), $("#imp-stop"), $("#imp-status"));
+  $("#imp-go").addEventListener("click", () => {
+    if (!sample) return;
+    const text = $("#imp-text").value.trim(), link = $("#imp-link").value.trim();
+    if (!text) { $("#imp-status").className = "status err"; $("#imp-status").textContent = "Paste the reel's caption first. BrokeChef can't open the link itself."; return; }
+    const prompt = `Turn this recipe post into one clear recipe for a college student. The text is the caption or notes from a recipe video${link ? " (link: " + link.slice(0, 200) + ", which you cannot open)" : ""}.
+Estimate any missing amounts, the nutrition per serving and the ingredient costs. If the text doesn't describe a dish at all, reply with only {"error": "short reason"}.
+${dietLine()} Keep the original dish; don't change it to fit the diet, but you may add a swap tip as the last step.
+Reply with only JSON, one RECIPE:
+${SCHEMA}
+
+Caption:
+"""${text.slice(0, 6000)}"""`;
+    $("#imp-list").innerHTML = "";
+    runImp(prompt, {}, (data) => {
+      if (!data || data.error || !data.name) { $("#imp-status").className = "status err"; $("#imp-status").textContent = (data && data.error ? String(data.error) + ". " : "") + "Paste a caption that lists the ingredients or steps."; return; }
+      const r = normalize(data, "import"); pool.set(r.id, r);
+      $("#imp-list").innerHTML = card(r); bindCards($("#imp-list"));
+      openDetail(r.id);
+    });
+  });
+
+  // ---------- Boot ----------
+  renderCook(); renderSaved(); renderToday();
+})();
+</script>
+
+</body></html>
